@@ -1,0 +1,19 @@
+<% if (children = @pages_by_parent[parent_id]).present? %>
+<ul>
+  <% children.each do |page| %>
+  <li>
+    <span>
+      <label>
+        <%= check_box_tag "pages[#{page.id}]", '1', @listed.key?(page.id), :class => 'rwpa-page', :id => "rwpa-page-#{page.id}" %>
+        <%= page.pretty_title %>
+      </label>
+      <label class="rwpa-children-label">
+        <%= check_box_tag "children[#{page.id}]", '1', @listed[page.id] == true, :class => 'rwpa-children', :id => "rwpa-children-#{page.id}" %>
+        <%= l(:rwpa_label_and_children) %>
+      </label>
+    </span>
+    <%= render :partial => 'wiki_page_access/tree', :locals => {:parent_id => page.id} %>
+  </li>
+  <% end %>
+</ul>
+<% end %>

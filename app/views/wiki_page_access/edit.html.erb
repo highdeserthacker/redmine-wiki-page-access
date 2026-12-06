@@ -1,0 +1,7 @@
+<%= title [l(:rwpa_label_tab), settings_project_path(@project, :tab => 'wiki_page_access')], @restriction.principal_name %>
+
+<%= form_tag(project_wiki_page_access_restriction_path(@project, @restriction), :method => :patch, :id => 'rwpa-form') do %>
+  <%= render :partial => 'wiki_page_access/form' %>
+  <%= submit_tag l(:button_save) %>
+  <%= link_to l(:button_cancel), settings_project_path(@project, :tab => 'wiki_page_access') %>
+<% end %>

@@ -1,0 +1,72 @@
+<% restrictions = WikiPageAccessRestriction.where(:project_id => @project.id).preload(:pages, :principal, :updated_by).to_a.sort_by {|r| r.principal_name.downcase} %>
+<% titles = @project.wiki ? @project.wiki.pages.pluck(:id, :title).to_h : {} %>
+<p><%= l(:rwpa_text_intro) %></p>
+<p><%= link_to l(:rwpa_button_add), new_project_wiki_page_access_restriction_path(@project), :class => 'icon icon-add' %></p>
+
+<% if restrictions.any? %>
+<div class="autoscroll">
+<table class="list rwpa-restrictions">
+  <thead><tr>
+    <th><%= l(:rwpa_label_restricted_user) %></th>
+    <th><%= l(:rwpa_label_pages) %></th>
+    <th><%= l(:rwpa_label_last_changed) %></th>
+    <th></th>
+  </tr></thead>
+  <tbody>
+  <% restrictions.each do |r| %>
+    <tr>
+      <td class="name"><%= r.principal.is_a?(User) ? link_to_user(r.principal) : r.principal_name %></td>
+      <td class="rwpa-pages">
+        <% if r.pages.empty? %>
+          <span class="rwpa-flag"><%= l(:rwpa_text_no_pages) %></span>
+        <% else %>
+          <%= safe_join(r.pages.select {|p| titles[p.wiki_page_id]}.sort_by {|p| titles[p.wiki_page_id].downcase}.map {|p|
+                title = titles[p.wiki_page_id]
+                link = link_to(title.tr('_', ' '), project_wiki_page_path(@project, title))
+                p.include_children ? safe_join([link, " ", content_tag('em', l(:rwpa_label_plus_children))]) : link
+              }, tag.br) %>
+        <% end %>
+      </td>
+      <td><%= r.updated_by ? "#{r.updated_by.name}, " : '' %><%= format_time(r.updated_on) %></td>
+      <td class="buttons">
+        <%= link_to l(:button_edit), edit_project_wiki_page_access_restriction_path(@project, r), :class => 'icon icon-edit' %>
+        <%= link_to l(:button_delete), project_wiki_page_access_restriction_path(@project, r),
+                    :method => :delete, :data => {:confirm => l(:text_are_you_sure)}, :class => 'icon icon-del' %>
+      </td>
+    </tr>
+  <% end %>
+  </tbody>
+</table>
+</div>
+<% else %>
+<p class="nodata"><%= l(:rwpa_text_none) %></p>
+<% end %>
+
+<% changes = WikiPageAccessChange.where(:project_id => @project.id).preload(:user).order(:id => :desc).limit(100).to_a %>
+<% if changes.any? %>
+<h3><%= l(:rwpa_label_history) %></h3>
+<div class="autoscroll">
+<table class="list rwpa-history">
+  <thead><tr>
+    <th><%= l(:label_date) %></th>
+    <th><%= l(:label_user) %></th>
+    <th><%= l(:rwpa_label_change) %></th>
+    <th><%= l(:rwpa_label_before) %></th>
+    <th><%= l(:rwpa_label_after) %></th>
+    <th><%= l(:rwpa_label_by) %></th>
+  </tr></thead>
+  <tbody>
+  <% changes.each do |c| %>
+    <tr>
+      <td><%= format_time(c.created_on) %></td>
+      <td><%= c.principal_name %></td>
+      <td><%= l("rwpa_action_#{c.action}") %></td>
+      <td><%= WikiPageAccessChange.describe(c.before_pages) %></td>
+      <td><%= WikiPageAccessChange.describe(c.after_pages) %></td>
+      <td><%= c.user ? c.user.name : l(:rwpa_label_redmine) %></td>
+    </tr>
+  <% end %>
+  </tbody>
+</table>
+</div>
+<% end %>

@@ -1,0 +1,81 @@
+<div class="box tabular">
+<% if @restriction.new_record? %>
+  <p>
+    <label for="principal_id"><%= l(:label_user) %> <span class="required">*</span></label>
+    <% if @candidates.any? %>
+      <%= select_tag 'principal_id', options_for_select([['', '']] + @candidates.map {|u| [u.name, u.id]}, params[:principal_id]) %>
+    <% else %>
+      <span class="rwpa-flag"><%= l(:rwpa_text_no_candidates) %></span>
+    <% end %>
+    <em class="info"><%= l(:rwpa_text_candidates) %></em>
+  </p>
+<% else %>
+  <p><label><%= l(:label_user) %></label><%= @restriction.principal_name %></p>
+<% end %>
+</div>
+
+<fieldset class="box">
+  <legend><%= l(:rwpa_label_pages) %></legend>
+  <p><%= l(:rwpa_text_tree_help) %></p>
+  <p>
+    <button type="button" id="rwpa-tick-all"><%= l(:rwpa_button_tick_all) %></button>
+    <button type="button" id="rwpa-tick-top"><%= l(:rwpa_button_tick_top) %></button>
+    <button type="button" id="rwpa-clear"><%= l(:rwpa_button_clear) %></button>
+  </p>
+  <% if @pages.empty? %>
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  <% else %>
+    <div id="rwpa-tree"><%= render :partial => 'wiki_page_access/tree', :locals => {:parent_id => nil} %></div>
+  <% end %>
+</fieldset>
+
+<%= javascript_tag do %>
+$(function() {
+  var tree = $('#rwpa-tree');
+  function refresh() {
+    tree.find('li').each(function() {
+      var li = $(this);
+      var covered = li.parents('li').filter(function() {
+        return $(this).children('span').find('.rwpa-page').prop('checked') &&
+               $(this).children('span').find('.rwpa-children').prop('checked');
+      }).length > 0;
+      li.toggleClass('rwpa-covered', covered);
+      li.children('span').find('input').prop('disabled', covered);
+      var page = li.children('span').find('.rwpa-page');
+      li.children('span').find('.rwpa-children-label').toggle(page.prop('checked') && !covered);
+    });
+  }
+  tree.on('change', '.rwpa-page', function() {
+    if ($(this).prop('checked')) {
+      $(this).closest('span').find('.rwpa-children').prop('checked', true);
+    }
+    refresh();
+  });
+  tree.on('change', '.rwpa-children', refresh);
+  $('#rwpa-tick-all').click(function() {
+    tree.find('.rwpa-page').prop('checked', true);
+    tree.find('.rwpa-children').prop('checked', false);
+    refresh();
+  });
+  $('#rwpa-tick-top').click(function() {
+    tree.children('ul').children('li').children('span').find('.rwpa-page, .rwpa-children').prop('checked', true);
+    refresh();
+  });
+  $('#rwpa-clear').click(function() {
+    tree.find('input').prop('checked', false);
+    refresh();
+  });
+  refresh();
+});
+<% end %>
+
+<%= content_for :header_tags do %>
+<style>
+#rwpa-tree ul { list-style: none; padding-left: 1.5em; margin: 0; }
+#rwpa-tree > ul { padding-left: 0; }
+#rwpa-tree li { margin: 2px 0; }
+#rwpa-tree .rwpa-children-label { margin-left: 1.5em; color: #666; }
+#rwpa-tree li.rwpa-covered > span { color: #aaa; }
+.rwpa-flag { color: #c00; }
+</style>
+<% end %>

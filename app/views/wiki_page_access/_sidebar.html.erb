@@ -1,0 +1,8 @@
+<% if page && page.persisted? && wiki && RedmineWikiPageAccess::Access.manager?(User.current, wiki.project) %>
+  <% names = RedmineWikiPageAccess::Access.users_by_page(wiki)[page.id] %>
+  <% if names.present? %>
+    <h3><%= l(:rwpa_label_tab) %></h3>
+    <p><%= link_to l(:rwpa_label_users_with_access, :users => names.join(', ')),
+                   settings_project_path(wiki.project, :tab => 'wiki_page_access') %></p>
+  <% end %>
+<% end %>
